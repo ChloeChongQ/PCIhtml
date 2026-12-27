@@ -195,6 +195,8 @@ app.post('/api/insert', (req, res) => {
     typeof date !== 'string' || date.trim() === ''
     || typeof product_category !== 'string' || product_category.trim() === ''
     || typeof product_name !== 'string' || product_name.trim() === ''
+    || product_price === undefined || product_price === null
+    || (typeof product_price === 'string' && product_price.trim() === '')
   ) {
     return res.status(400).type('text/plain').send('date、product_category、product_name、product_price 都必須填寫。');
   }
@@ -204,8 +206,8 @@ app.post('/api/insert', (req, res) => {
     : typeof product_price === 'string' && product_price.trim() !== ''
       ? Number(product_price)
       : Number.NaN;
-  if (!Number.isFinite(price)) {
-    return res.status(400).type('text/plain').send('product_price 必須是有效數字。');
+  if (!Number.isInteger(price) || price < 1 || price > 10000) {
+    return res.status(400).type('text/plain').send('商品價格必須是 1 到 10000 的整數。');
   }
 
   db.run(
@@ -249,6 +251,51 @@ app.get('/api', (req, res) => {
     parameters.push(date.slice(0, dateLength));
   }
 
+  if (filters.product_price !== undefined) {
+    if (typeof filters.product_price !== 'string' || filters.product_price.trim() === '') {
+      return res.status(400).json({ error: 'product_price must be an integer between 1 and 10000.' });
+    }
+
+    const price = Number(filters.product_price);
+    if (!Number.isInteger(price) || price < 1 || price > 10000) {
+      return res.status(400).json({ error: 'product_price must be an integer between 1 and 10000.' });
+    }
+
+    conditions.push('product_price = ?');
+    parameters.push(price);
+  }
+
+  let minimumPrice;
+  let maximumPrice;
+  for (const [field, operator] of [
+    ['product_price_min', '>='],
+    ['product_price_max', '<='],
+  ]) {
+    const value = filters[field];
+    if (value !== undefined) {
+      if (typeof value !== 'string' || value.trim() === '') {
+        return res.status(400).json({ error: `${field} must be an integer between 1 and 10000.` });
+      }
+
+      const price = Number(value);
+      if (!Number.isInteger(price) || price < 1 || price > 10000) {
+        return res.status(400).json({ error: `${field} must be an integer between 1 and 10000.` });
+      }
+
+      conditions.push(`product_price ${operator} ?`);
+      parameters.push(price);
+      if (field === 'product_price_min') {
+        minimumPrice = price;
+      } else {
+        maximumPrice = price;
+      }
+    }
+  }
+
+  if (minimumPrice !== undefined && maximumPrice !== undefined && minimumPrice > maximumPrice) {
+    return res.status(400).json({ error: 'product_price_min must not exceed product_price_max.' });
+  }
+
   for (const [field, column] of [
     ['product_category', 'product_category'],
     ['product_name', 'product_name'],
@@ -259,14 +306,18 @@ app.get('/api', (req, res) => {
         return res.status(400).json({ error: `${field} must be a non-empty string.` });
       }
 
-      conditions.push(`${column} = ?`);
+      if (field === 'product_name') {
+        conditions.push('instr(lower(product_name), lower(?)) > 0');
+      } else {
+        conditions.push(`${column} = ?`);
+      }
       parameters.push(value.trim());
     }
   }
 
   if (conditions.length === 0) {
     return res.status(400).json({
-      error: 'Provide at least one of date, product_category, or product_name.',
+      error: 'Provide at least one of date, product_price, product_price_min, product_price_max, product_category, or product_name.',
     });
   }
 

@@ -46,7 +46,7 @@
         </label>
         <label class="field" for="product_price">
           <span>價格</span>
-          <input id="product_price" name="product_price" type="number" min="0" step="any" placeholder="$" required>
+          <input id="product_price" name="product_price" type="number" min="1" max="10000" step="1" placeholder="1–10000" required>
         </label>
         <button class="primary-button" type="submit">新增資料</button>
       </form>
@@ -59,17 +59,95 @@
           <p class="eyebrow">PRICE HISTORY</p>
           <h2 id="records-title">商品價格一覽</h2>
         </div>
-        <p class="panel-note">從記憶中的價格，看看日常的變化。</p>
+        <div class="records-heading-actions">
+          <p class="panel-note">從記憶中的價格，看看日常的變化。</p>
+          <button id="clear-filters" class="clear-filter-button" type="button" hidden>清除篩選</button>
+        </div>
       </div>
       <p id="quotes-message" class="status-message" role="status" aria-live="polite">載入資料中...</p>
       <div class="table-scroll">
         <table class="records-table">
           <thead>
             <tr>
-              <th scope="col">日期</th>
-              <th scope="col">品項</th>
-              <th scope="col">商品名稱</th>
-              <th scope="col">價格</th>
+              <th scope="col">
+                <div class="table-heading">
+                  <span>日期</span>
+                  <button class="filter-toggle" type="button" aria-label="篩選日期" aria-expanded="false" aria-controls="date-filter-menu">
+                    <span class="filter-chevron" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div id="date-filter-menu" class="column-filter" popover="auto">
+                  <label class="filter-search-label" for="filter-date">搜尋日期</label>
+                  <input id="filter-date" class="filter-search" type="search" placeholder="輸入年份或年月">
+                  <div id="date-filter-options" class="filter-options" aria-label="現有日期選項"></div>
+                  <div class="filter-menu-actions">
+                    <button class="filter-clear-button" type="button">清除此條件</button>
+                    <button class="filter-apply-button" type="button">套用</button>
+                  </div>
+                </div>
+              </th>
+              <th scope="col">
+                <div class="table-heading">
+                  <span>品項</span>
+                  <button class="filter-toggle" type="button" aria-label="篩選品項" aria-expanded="false" aria-controls="category-filter-menu">
+                    <span class="filter-chevron" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div id="category-filter-menu" class="column-filter" popover="auto">
+                  <label class="filter-search-label" for="filter-category">搜尋品項</label>
+                  <input id="filter-category" class="filter-search" type="search" placeholder="輸入或選擇品項" autocomplete="off">
+                  <div id="category-filter-options" class="filter-options" aria-label="現有品項選項"></div>
+                  <div class="filter-menu-actions">
+                    <button class="filter-clear-button" type="button">清除此條件</button>
+                    <button class="filter-apply-button" type="button">套用</button>
+                  </div>
+                </div>
+              </th>
+              <th scope="col">
+                <div class="table-heading">
+                  <span>商品名稱</span>
+                  <button class="filter-toggle" type="button" aria-label="搜尋商品名稱" aria-expanded="false" aria-controls="product-name-filter-menu">
+                    <span class="filter-chevron" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div id="product-name-filter-menu" class="column-filter" popover="auto">
+                  <label class="filter-search-label" for="filter-product-name">搜尋商品名稱</label>
+                  <input id="filter-product-name" class="filter-search" type="search" placeholder="輸入商品名稱關鍵字">
+                  <div id="product-name-filter-options" class="filter-options" aria-label="現有商品名稱選項"></div>
+                  <div class="filter-menu-actions">
+                    <button class="filter-clear-button" type="button">清除此條件</button>
+                    <button class="filter-apply-button" type="button">套用</button>
+                  </div>
+                </div>
+              </th>
+              <th scope="col">
+                <div class="table-heading">
+                  <span>價格</span>
+                  <button class="filter-toggle" type="button" aria-label="篩選價格" aria-expanded="false" aria-controls="price-filter-menu">
+                    <span class="filter-chevron" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div id="price-filter-menu" class="column-filter price-filter-menu" popover="auto">
+                  <p class="filter-search-label">選擇價格區間</p>
+                  <div class="price-presets" aria-label="價格區間選項">
+                    <button class="price-preset" type="button" data-min="1" data-max="50">1～50 元</button>
+                    <button class="price-preset" type="button" data-min="51" data-max="100">51～100 元</button>
+                    <button class="price-preset" type="button" data-min="100" data-max="150">100～150 元</button>
+                  </div>
+                  <div class="price-range-labels">
+                    <span>最低 <output id="price-min-output">1</output> 元</span>
+                    <span>最高 <output id="price-max-output">10000</output> 元</span>
+                  </div>
+                  <div class="price-range-sliders">
+                    <input id="price-min-range" type="range" min="1" max="9999" value="1" aria-label="最低價格">
+                    <input id="price-max-range" type="range" min="2" max="10000" value="10000" aria-label="最高價格">
+                  </div>
+                  <div class="filter-menu-actions">
+                    <button id="clear-price-filter" class="filter-clear-button" type="button">清除此條件</button>
+                    <button id="apply-price-filter" class="filter-apply-button" type="button">套用</button>
+                  </div>
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody id="quotes-table-body"></tbody>
@@ -85,6 +163,26 @@
     const quotesTableBody = document.getElementById('quotes-table-body');
     const dateSelect = document.getElementById('date');
     const productCategories = document.getElementById('product-categories');
+    const filterInputs = {
+      date: document.getElementById('filter-date'),
+      product_category: document.getElementById('filter-category'),
+      product_name: document.getElementById('filter-product-name'),
+    };
+    const filterMenus = {
+      date: document.getElementById('date-filter-menu'),
+      product_category: document.getElementById('category-filter-menu'),
+      product_name: document.getElementById('product-name-filter-menu'),
+      product_price: document.getElementById('price-filter-menu'),
+    };
+    const filterOptions = {
+      date: document.getElementById('date-filter-options'),
+      product_category: document.getElementById('category-filter-options'),
+      product_name: document.getElementById('product-name-filter-options'),
+    };
+    const priceFilter = { active: false };
+    const priceMinRange = document.getElementById('price-min-range');
+    const priceMaxRange = document.getElementById('price-max-range');
+    const pricePresetButtons = document.querySelectorAll('.price-preset');
     const apiBaseUrl = window.location.port.startsWith('55')
       ? 'http://localhost:3000/api'
       : `${window.location.origin}/api`;
@@ -138,37 +236,315 @@
       }
     }
 
+    function populateFilterOptions(rows) {
+      const dates = new Set();
+      const categories = new Set();
+      const productNames = new Set();
+      for (const record of rows) {
+        const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(record.date);
+        if (match) {
+          dates.add(match[1]);
+          dates.add(record.date);
+        }
+        if (typeof record.product_category === 'string' && record.product_category.trim()) {
+          categories.add(record.product_category);
+        }
+        if (typeof record.product_name === 'string' && record.product_name.trim()) {
+          productNames.add(record.product_name);
+        }
+      }
+
+      renderFilterOptions('date', [...dates].sort((a, b) => b.localeCompare(a)));
+      renderFilterOptions('product_category', [...categories].sort((a, b) => a.localeCompare(b, 'zh-Hant')));
+      renderFilterOptions('product_name', [...productNames].sort((a, b) => a.localeCompare(b, 'zh-Hant')));
+    }
+
+    function renderFilterOptions(field, values) {
+      const container = filterOptions[field];
+      container.replaceChildren();
+      if (values.length === 0) {
+        const emptyOption = document.createElement('p');
+        emptyOption.className = 'filter-options-empty';
+        emptyOption.textContent = '目前沒有可選項目';
+        container.append(emptyOption);
+        return;
+      }
+
+      for (const value of values) {
+        const option = document.createElement('button');
+        option.className = 'filter-option';
+        option.type = 'button';
+        option.textContent = value;
+        option.dataset.value = value.toLocaleLowerCase('zh-Hant');
+        option.addEventListener('click', () => {
+          filterInputs[field].value = value;
+          applyFilters();
+          closeFilterMenu(field);
+        });
+        container.append(option);
+      }
+    }
+
+    function updateFilterOptionVisibility(field) {
+      const query = filterInputs[field].value.trim().toLocaleLowerCase('zh-Hant');
+      for (const option of filterOptions[field].querySelectorAll('.filter-option')) {
+        option.hidden = query !== '' && !option.dataset.value.includes(query);
+      }
+    }
+
+    function updatePriceRangeDisplay(changedRange) {
+      let minimum = Number(priceMinRange.value);
+      let maximum = Number(priceMaxRange.value);
+      if (maximum - minimum < 1) {
+        if (changedRange === 'min') {
+          minimum = maximum - 1;
+          priceMinRange.value = String(minimum);
+        } else {
+          maximum = minimum + 1;
+          priceMaxRange.value = String(maximum);
+        }
+      }
+
+      priceMinRange.max = String(maximum - 1);
+      priceMaxRange.min = String(minimum + 1);
+      document.getElementById('price-min-output').value = String(minimum);
+      document.getElementById('price-max-output').value = String(maximum);
+      const start = ((minimum - 1) / 9999) * 100;
+      const end = ((maximum - 1) / 9999) * 100;
+      document.querySelector('.price-range-sliders').style.setProperty('--range-start', `${start}%`);
+      document.querySelector('.price-range-sliders').style.setProperty('--range-end', `${end}%`);
+
+      for (const button of pricePresetButtons) {
+        const selected = Number(button.dataset.min) === minimum && Number(button.dataset.max) === maximum;
+        button.classList.toggle('selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      }
+    }
+
+    function resetPriceRange() {
+      priceFilter.active = false;
+      setPriceRange(1, 10000);
+    }
+
+    function setPriceRange(minimum, maximum) {
+      priceMinRange.max = '9999';
+      priceMaxRange.min = '2';
+      priceMinRange.value = String(minimum);
+      priceMaxRange.value = String(maximum);
+      updatePriceRangeDisplay();
+    }
+
+    updatePriceRangeDisplay();
+
+    async function fetchRows(url) {
+      const response = await fetch(url);
+      const rows = await response.json();
+      if (!response.ok) {
+        throw new Error(rows.error || `HTTP ${response.status}`);
+      }
+      if (!Array.isArray(rows)) {
+        throw new Error('API 回傳的資料格式不正確。');
+      }
+      return rows;
+    }
+
+    function renderQuotes(rows, emptyMessage = '目前沒有資料。') {
+      quotesTableBody.replaceChildren();
+      for (const record of rows) {
+        const row = document.createElement('tr');
+        for (const field of ['date', 'product_category', 'product_name', 'product_price']) {
+          const cell = document.createElement('td');
+          cell.textContent = record[field] ?? '';
+          row.append(cell);
+        }
+        quotesTableBody.append(row);
+      }
+      quotesMessage.textContent = rows.length === 0 ? emptyMessage : '';
+    }
+
     async function loadQuotes() {
       try {
-        const response = await fetch(`${apiBaseUrl}/quotes`);
-        const rows = await response.json();
-        if (!response.ok) {
-          throw new Error(rows.error || `HTTP ${response.status}`);
-        }
-
-        if (!Array.isArray(rows)) {
-          throw new Error('API 回傳的資料格式不正確。');
-        }
-
+        const rows = await fetchRows(`${apiBaseUrl}/quotes`);
         populateDateOptions(rows);
         populateProductCategories(rows);
-        quotesTableBody.replaceChildren();
-        for (const record of rows) {
-          const row = document.createElement('tr');
-          for (const field of ['date', 'product_category', 'product_name', 'product_price']) {
-            const cell = document.createElement('td');
-            cell.textContent = record[field] ?? '';
-            row.append(cell);
-          }
-          quotesTableBody.append(row);
-        }
-
-        quotesMessage.textContent = rows.length === 0 ? '目前沒有資料。' : '';
+        populateFilterOptions(rows);
+        renderQuotes(rows);
+        syncFilterControls();
       } catch (error) {
         console.error('Failed to load personalized PCI data:', error);
         quotesMessage.textContent = error.message || '無法載入資料，請稍後再試。';
       }
     }
+
+    async function applyFilters(event) {
+      event?.preventDefault();
+      const parameters = new URLSearchParams();
+      for (const field of Object.keys(filterInputs)) {
+        const value = filterInputs[field].value.trim();
+        if (value) {
+          parameters.set(field, value);
+        }
+      }
+      if (priceFilter.active) {
+        parameters.set('product_price_min', priceMinRange.value);
+        parameters.set('product_price_max', priceMaxRange.value);
+      }
+
+      syncFilterControls();
+      if (parameters.size === 0) {
+        await loadQuotes();
+        return;
+      }
+
+      try {
+        const rows = await fetchRows(`${apiBaseUrl}?${parameters.toString()}`);
+        renderQuotes(rows, '沒有符合條件的資料。');
+      } catch (error) {
+        console.error('Failed to filter personalized PCI data:', error);
+        quotesMessage.textContent = error.message || '篩選失敗，請稍後再試。';
+      }
+    }
+
+    function syncFilterControls() {
+      for (const field of Object.keys(filterMenus)) {
+        const toggle = document.querySelector(`[aria-controls="${filterMenus[field].id}"]`);
+        const hasFilter = field === 'product_price'
+          ? priceFilter.active
+          : filterInputs[field].value.trim() !== '';
+        toggle.classList.toggle('has-filter', hasFilter);
+      }
+      document.getElementById('clear-filters').hidden =
+        !priceFilter.active && !Object.values(filterInputs).some((input) => input.value.trim() !== '');
+    }
+
+    function positionFilterMenu(field) {
+      const menu = filterMenus[field];
+      if (!menu.matches(':popover-open')) {
+        return;
+      }
+      const toggle = document.querySelector(`[aria-controls="${menu.id}"]`);
+      const rect = toggle.getBoundingClientRect();
+      const width = menu.getBoundingClientRect().width;
+      const height = menu.getBoundingClientRect().height;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      let top = rect.bottom + 6;
+      if (top + height > window.innerHeight - 12) {
+        top = Math.max(12, rect.top - height - 6);
+      }
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
+
+    function closeFilterMenu(field) {
+      const menu = filterMenus[field];
+      if (menu.matches(':popover-open')) {
+        menu.hidePopover();
+      }
+      document.querySelector(`[aria-controls="${menu.id}"]`).setAttribute('aria-expanded', 'false');
+    }
+
+    for (const field of Object.keys(filterInputs)) {
+      const menu = filterMenus[field];
+      const toggle = document.querySelector(`[aria-controls="${menu.id}"]`);
+
+      toggle.addEventListener('click', () => {
+        if (menu.matches(':popover-open')) {
+          closeFilterMenu(field);
+          return;
+        }
+        for (const otherField of Object.keys(filterMenus)) {
+          closeFilterMenu(otherField);
+        }
+        menu.showPopover();
+        toggle.setAttribute('aria-expanded', 'true');
+        positionFilterMenu(field);
+        filterInputs[field].focus();
+        updateFilterOptionVisibility(field);
+      });
+
+      menu.addEventListener('toggle', (event) => {
+        if (event.newState === 'closed') {
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+      filterInputs[field].addEventListener('input', () => updateFilterOptionVisibility(field));
+      filterInputs[field].addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          applyFilters();
+          closeFilterMenu(field);
+        }
+      });
+      menu.querySelector('.filter-apply-button').addEventListener('click', () => {
+        applyFilters();
+        closeFilterMenu(field);
+      });
+      menu.querySelector('.filter-clear-button').addEventListener('click', () => {
+        filterInputs[field].value = '';
+        updateFilterOptionVisibility(field);
+        applyFilters();
+      });
+    }
+
+    const priceMenu = filterMenus.product_price;
+    const priceToggle = document.querySelector(`[aria-controls="${priceMenu.id}"]`);
+    priceToggle.addEventListener('click', () => {
+      if (priceMenu.matches(':popover-open')) {
+        closeFilterMenu('product_price');
+        return;
+      }
+      for (const field of Object.keys(filterMenus)) {
+        closeFilterMenu(field);
+      }
+      priceMenu.showPopover();
+      priceToggle.setAttribute('aria-expanded', 'true');
+      positionFilterMenu('product_price');
+    });
+    priceMenu.addEventListener('toggle', (event) => {
+      if (event.newState === 'closed') {
+        priceToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    priceMinRange.addEventListener('input', () => updatePriceRangeDisplay('min'));
+    priceMaxRange.addEventListener('input', () => updatePriceRangeDisplay('max'));
+    for (const button of pricePresetButtons) {
+      button.addEventListener('click', () => {
+        setPriceRange(Number(button.dataset.min), Number(button.dataset.max));
+        priceFilter.active = true;
+        applyFilters();
+        closeFilterMenu('product_price');
+      });
+    }
+    document.getElementById('apply-price-filter').addEventListener('click', () => {
+      priceFilter.active = true;
+      applyFilters();
+      closeFilterMenu('product_price');
+    });
+    document.getElementById('clear-price-filter').addEventListener('click', () => {
+      resetPriceRange();
+      syncFilterControls();
+      applyFilters();
+    });
+
+    document.getElementById('clear-filters').addEventListener('click', () => {
+      for (const input of Object.values(filterInputs)) {
+        input.value = '';
+      }
+      resetPriceRange();
+      syncFilterControls();
+      loadQuotes();
+    });
+
+    window.addEventListener('resize', () => {
+      for (const field of Object.keys(filterMenus)) {
+        positionFilterMenu(field);
+      }
+    });
+    document.querySelector('.table-scroll').addEventListener('scroll', () => {
+      for (const field of Object.keys(filterMenus)) {
+        positionFilterMenu(field);
+      }
+    });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -190,6 +566,10 @@
 
         message.textContent = serverMessage;
         form.reset();
+        for (const input of Object.values(filterInputs)) {
+          input.value = '';
+        }
+        resetPriceRange();
         await loadQuotes();
       } catch (error) {
         console.error('Failed to submit personalized PCI data:', error);
