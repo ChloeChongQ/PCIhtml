@@ -16,6 +16,22 @@ const db = new sqlite3.Database(
     }
 
     console.log('SQLite database opened successfully:', databasePath);
+    db.run(
+      `CREATE TABLE IF NOT EXISTS personalized_pci (
+        date TEXT,
+        product_category TEXT,
+        product_name TEXT,
+        product_price REAL
+      )`,
+      (tableError) => {
+        if (tableError) {
+          console.error('Failed to ensure personalized_pci table:', tableError.message);
+          return;
+        }
+
+        console.log('personalized_pci table is ready.');
+      },
+    );
   },
 );
 
