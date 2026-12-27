@@ -89,4 +89,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 
+app.get('/api/quotes', (req, res) => {
+  db.all('SELECT * FROM personalized_pci', (err, rows) => {
+    if (err) {
+      console.error(err.message);
+    }
+    res.json(rows);
+  });
+});
+
 export default app;
