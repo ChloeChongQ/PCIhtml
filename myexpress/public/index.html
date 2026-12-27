@@ -3,54 +3,140 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>新增個人化 PCI 資料</title>
+  <meta name="theme-color" content="#07583f">
+  <title>超商不友善時光</title>
   <link rel="stylesheet" href="/stylesheets/style.css">
 </head>
 <body>
-  <h1>新增個人化 PCI 資料</h1>
-  <form id="personalized-pci-form">
-    <p>
-      <label for="date">日期</label>
-      <input id="date" name="date" type="text" placeholder="YYYY 或 YYYY-MM" required>
-    </p>
-    <p>
-      <label for="product_category">品項</label>
-      <input id="product_category" name="product_category" type="text" required>
-    </p>
-    <p>
-      <label for="product_name">商品名稱</label>
-      <input id="product_name" name="product_name" type="text" required>
-    </p>
-    <p>
-      <label for="product_price">商品價格</label>
-      <input id="product_price" name="product_price" type="number" step="any" required>
-    </p>
-    <button type="submit">新增資料</button>
-  </form>
-  <p id="form-message" role="status" aria-live="polite"></p>
+  <header class="site-header">
+    <div class="header-content">
+      <div class="brand-mark" aria-hidden="true">PCI</div>
+      <div>
+        <p class="eyebrow">便利商店商品價格紀錄</p>
+        <h1>超商不友善時光</h1>
+      </div>
+    </div>
+  </header>
 
-  <h2>個人化 PCI 資料</h2>
-  <p id="quotes-message" role="status" aria-live="polite">載入資料中...</p>
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">日期</th>
-        <th scope="col">品項</th>
-        <th scope="col">商品名稱</th>
-        <th scope="col">價格</th>
-      </tr>
-    </thead>
-    <tbody id="quotes-table-body"></tbody>
-  </table>
+  <main class="page-content">
+    <section class="panel entry-panel" aria-labelledby="entry-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">新增紀錄</p>
+          <h2 id="entry-title">今天又漲了多少？</h2>
+        </div>
+        <p class="panel-note">記下日期、品項與價格，留住每一次消費的記憶。</p>
+      </div>
+
+      <form id="personalized-pci-form" class="entry-form">
+        <label class="field" for="date">
+          <span>日期</span>
+          <select id="date" name="date" required>
+            <option value="" disabled selected>選擇年月</option>
+          </select>
+        </label>
+        <label class="field" for="product_category">
+          <span>品項</span>
+          <input id="product_category" name="product_category" type="text" list="product-categories" placeholder="選擇或輸入品項" autocomplete="off" required>
+          <datalist id="product-categories"></datalist>
+        </label>
+        <label class="field" for="product_name">
+          <span>商品名稱</span>
+          <input id="product_name" name="product_name" type="text" placeholder="例如：茶葉蛋" required>
+        </label>
+        <label class="field" for="product_price">
+          <span>價格</span>
+          <input id="product_price" name="product_price" type="number" min="0" step="any" placeholder="$" required>
+        </label>
+        <button class="primary-button" type="submit">新增資料</button>
+      </form>
+      <p id="form-message" class="status-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel records-panel" aria-labelledby="records-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">PRICE HISTORY</p>
+          <h2 id="records-title">商品價格一覽</h2>
+        </div>
+        <p class="panel-note">從記憶中的價格，看看日常的變化。</p>
+      </div>
+      <p id="quotes-message" class="status-message" role="status" aria-live="polite">載入資料中...</p>
+      <div class="table-scroll">
+        <table class="records-table">
+          <thead>
+            <tr>
+              <th scope="col">日期</th>
+              <th scope="col">品項</th>
+              <th scope="col">商品名稱</th>
+              <th scope="col">價格</th>
+            </tr>
+          </thead>
+          <tbody id="quotes-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
   <script>
     const form = document.getElementById('personalized-pci-form');
     const message = document.getElementById('form-message');
     const quotesMessage = document.getElementById('quotes-message');
     const quotesTableBody = document.getElementById('quotes-table-body');
+    const dateSelect = document.getElementById('date');
+    const productCategories = document.getElementById('product-categories');
     const apiBaseUrl = window.location.port.startsWith('55')
       ? 'http://localhost:3000/api'
       : `${window.location.origin}/api`;
+
+    function populateDateOptions(rows) {
+      const currentDate = new Date();
+      const currentYear = currentDate.getFullYear();
+      const currentMonth = currentDate.getMonth() + 1;
+      let earliestDate = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+
+      for (const record of rows) {
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(record.date) && record.date < earliestDate) {
+          earliestDate = record.date;
+        }
+      }
+
+      const [firstYear, firstMonth] = earliestDate.split('-').map(Number);
+      dateSelect.replaceChildren();
+
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      placeholder.textContent = '選擇年月';
+      dateSelect.append(placeholder);
+
+      for (let year = currentYear; year >= firstYear; year -= 1) {
+        const lastMonth = year === currentYear ? currentMonth : 12;
+        const firstMonthOfYear = year === firstYear ? firstMonth : 1;
+        for (let month = lastMonth; month >= firstMonthOfYear; month -= 1) {
+          const option = document.createElement('option');
+          option.value = `${year}-${String(month).padStart(2, '0')}`;
+          option.textContent = `${year} 年 ${month} 月`;
+          dateSelect.append(option);
+        }
+      }
+    }
+
+    function populateProductCategories(rows) {
+      const categories = [...new Set(
+        rows
+          .map((record) => record.product_category)
+          .filter((category) => typeof category === 'string' && category.trim() !== ''),
+      )].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+
+      productCategories.replaceChildren();
+      for (const category of categories) {
+        const option = document.createElement('option');
+        option.value = category;
+        productCategories.append(option);
+      }
+    }
 
     async function loadQuotes() {
       try {
@@ -64,6 +150,8 @@
           throw new Error('API 回傳的資料格式不正確。');
         }
 
+        populateDateOptions(rows);
+        populateProductCategories(rows);
         quotesTableBody.replaceChildren();
         for (const record of rows) {
           const row = document.createElement('tr');
