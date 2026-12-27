@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import logger from 'morgan';
 
+import './db.js';
 import indexRouter from './routes/index.js';
 import usersRouter from './routes/users.js';
 
