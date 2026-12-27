@@ -89,6 +89,69 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 
+app.get('/api', (req, res) => {
+  const filters = req.query;
+  if (filters === null || typeof filters !== 'object' || Array.isArray(filters)) {
+    return res.status(400).json({ error: 'Query parameters must be valid.' });
+  }
+
+  const conditions = [];
+  const parameters = [];
+
+  if (filters.date !== undefined) {
+    if (typeof filters.date !== 'string') {
+      return res.status(400).json({ error: 'date must be a year (YYYY) or year-month (YYYY-MM).' });
+    }
+
+    const date = filters.date.trim();
+    const dateMatch = /^(\d{4})(?:-(\d{2}))?$/.exec(date);
+    if (!dateMatch || (dateMatch[2] && (+dateMatch[2] < 1 || +dateMatch[2] > 12))) {
+      return res.status(400).json({ error: 'date must be a year (YYYY) or year-month (YYYY-MM).' });
+    }
+
+    const dateLength = dateMatch[2] ? 7 : 4;
+    conditions.push(`substr(date, 1, ${dateLength}) = ?`);
+    parameters.push(date.slice(0, dateLength));
+  }
+
+  for (const [field, column] of [
+    ['product_category', 'product_category'],
+    ['product_name', 'product_name'],
+  ]) {
+    const value = filters[field];
+    if (value !== undefined) {
+      if (typeof value !== 'string' || value.trim() === '') {
+        return res.status(400).json({ error: `${field} must be a non-empty string.` });
+      }
+
+      conditions.push(`${column} = ?`);
+      parameters.push(value.trim());
+    }
+  }
+
+  if (conditions.length === 0) {
+    return res.status(400).json({
+      error: 'Provide at least one of date, product_category, or product_name.',
+    });
+  }
+
+  db.all(
+    `SELECT date, product_category, product_name, product_price
+     FROM personalized_pci
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY date, product_category, product_name`,
+    parameters,
+    (error, rows) => {
+      if (error) {
+        console.error('Failed to query personalized_pci:', error.message);
+        return res.status(500).json({ error: 'Failed to query personalized_pci.' });
+      }
+
+      return res.json(rows);
+    },
+  );
+});
+
 app.get('/api/quotes', (req, res) => {
   db.all('SELECT * FROM personalized_pci', (err, rows) => {
     if (err) {
