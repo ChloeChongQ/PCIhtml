@@ -89,6 +89,46 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 
+app.post('/api/insert', (req, res) => {
+  const body = req.body;
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return res.status(400).type('text/plain').send('請提供有效的資料。');
+  }
+
+  const { date, product_category, product_name, product_price } = body;
+  if (
+    typeof date !== 'string' || date.trim() === ''
+    || typeof product_category !== 'string' || product_category.trim() === ''
+    || typeof product_name !== 'string' || product_name.trim() === ''
+  ) {
+    return res.status(400).type('text/plain').send('date、product_category、product_name、product_price 都必須填寫。');
+  }
+
+  const price = typeof product_price === 'number'
+    ? product_price
+    : typeof product_price === 'string' && product_price.trim() !== ''
+      ? Number(product_price)
+      : Number.NaN;
+  if (!Number.isFinite(price)) {
+    return res.status(400).type('text/plain').send('product_price 必須是有效數字。');
+  }
+
+  db.run(
+    `INSERT INTO personalized_pci (
+      date, product_category, product_name, product_price
+    ) VALUES (?, ?, ?, ?)`,
+    [date.trim(), product_category.trim(), product_name.trim(), price],
+    (error) => {
+      if (error) {
+        console.error('Failed to insert personalized_pci record:', error.message);
+        return res.status(500).type('text/plain').send('新增資料失敗。');
+      }
+
+      return res.type('text/plain').send('新增資料成功。');
+    },
+  );
+});
+
 app.get('/api', (req, res) => {
   const filters = req.query;
   if (filters === null || typeof filters !== 'object' || Array.isArray(filters)) {
