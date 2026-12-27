@@ -1,13 +1,115 @@
-<html>
-
+<!DOCTYPE html>
+<html lang="zh-Hant">
 <head>
-  <title>Express</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新增個人化 PCI 資料</title>
   <link rel="stylesheet" href="/stylesheets/style.css">
 </head>
-
 <body>
-  <h1>Express</h1>
-  <p>Welcome to Express</p>
-</body>
+  <h1>新增個人化 PCI 資料</h1>
+  <form id="personalized-pci-form">
+    <p>
+      <label for="date">日期</label>
+      <input id="date" name="date" type="text" placeholder="YYYY 或 YYYY-MM" required>
+    </p>
+    <p>
+      <label for="product_category">品項</label>
+      <input id="product_category" name="product_category" type="text" required>
+    </p>
+    <p>
+      <label for="product_name">商品名稱</label>
+      <input id="product_name" name="product_name" type="text" required>
+    </p>
+    <p>
+      <label for="product_price">商品價格</label>
+      <input id="product_price" name="product_price" type="number" step="any" required>
+    </p>
+    <button type="submit">新增資料</button>
+  </form>
+  <p id="form-message" role="status" aria-live="polite"></p>
 
+  <h2>個人化 PCI 資料</h2>
+  <p id="quotes-message" role="status" aria-live="polite">載入資料中...</p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">日期</th>
+        <th scope="col">品項</th>
+        <th scope="col">商品名稱</th>
+        <th scope="col">價格</th>
+      </tr>
+    </thead>
+    <tbody id="quotes-table-body"></tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById('personalized-pci-form');
+    const message = document.getElementById('form-message');
+    const quotesMessage = document.getElementById('quotes-message');
+    const quotesTableBody = document.getElementById('quotes-table-body');
+    const apiBaseUrl = window.location.port.startsWith('55')
+      ? 'http://localhost:3000/api'
+      : `${window.location.origin}/api`;
+
+    async function loadQuotes() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/quotes`);
+        const rows = await response.json();
+        if (!response.ok) {
+          throw new Error(rows.error || `HTTP ${response.status}`);
+        }
+
+        if (!Array.isArray(rows)) {
+          throw new Error('API 回傳的資料格式不正確。');
+        }
+
+        quotesTableBody.replaceChildren();
+        for (const record of rows) {
+          const row = document.createElement('tr');
+          for (const field of ['date', 'product_category', 'product_name', 'product_price']) {
+            const cell = document.createElement('td');
+            cell.textContent = record[field] ?? '';
+            row.append(cell);
+          }
+          quotesTableBody.append(row);
+        }
+
+        quotesMessage.textContent = rows.length === 0 ? '目前沒有資料。' : '';
+      } catch (error) {
+        console.error('Failed to load personalized PCI data:', error);
+        quotesMessage.textContent = error.message || '無法載入資料，請稍後再試。';
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = '';
+
+      const data = Object.fromEntries(new FormData(form));
+      data.product_price = Number(data.product_price);
+
+      try {
+        const response = await fetch(`${apiBaseUrl}/insert`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const serverMessage = await response.text();
+        if (!response.ok) {
+          throw new Error(serverMessage || `HTTP ${response.status}`);
+        }
+
+        message.textContent = serverMessage;
+        form.reset();
+        await loadQuotes();
+      } catch (error) {
+        console.error('Failed to submit personalized PCI data:', error);
+        message.textContent = error.message || '無法連線至伺服器，請稍後再試。';
+      }
+    });
+
+    loadQuotes();
+  </script>
+</body>
 </html>
